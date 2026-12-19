@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Resource Management · Enterprise Cloud{% endblock %}
+{% block page_heading %}Resource Management{% endblock %}
+{% block content %}
+<div class="page-intro">
+  <h1>Cloud Resource Management</h1>
+  <p>Explore how workload demand can influence compute allocation, scaling decisions and energy efficiency.</p>
+</div>
+<div class="future-note"><strong>Simulation only</strong><span>All values on this page are illustrative estimates for learning and presentation. They are not live CPU/RAM measurements and do not create, resize or stop AWS/Render resources.</span></div>
+
+<div class="resource-layout">
+  <section class="panel resource-controls">
+    <div class="panel-heading"><div><h2>Workload simulator</h2><p>Change the incoming application demand</p></div><span class="status pending">Interactive</span></div>
+    <label class="field-label" for="demand">Application demand</label>
+    <select id="demand" class="resource-select">
+      <option value="low">Low traffic · 10 concurrent users</option>
+      <option value="medium" selected>Medium traffic · 100 concurrent users</option>
+      <option value="high">High traffic · 500 concurrent users</option>
+      <option value="peak">Peak traffic · 1,000 concurrent users</option>
+    </select>
+    <div class="demand-presets">
+      <button type="button" class="small-button" data-demand="low">Low</button>
+      <button type="button" class="small-button" data-demand="medium">Medium</button>
+      <button type="button" class="small-button" data-demand="high">High</button>
+      <button type="button" class="small-button" data-demand="peak">Peak</button>
+    </div>
+    <div class="resource-explain"><b>What happens?</b><p>The simulator estimates workload pressure and recommends a number of application instances. A real deployment would need configured scaling policies, health checks and a supported hosting service.</p></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-heading"><div><h2>Estimated utilization</h2><p>Illustrative per-instance metrics</p></div><span id="demandBadge" class="status medium">Medium demand</span></div>
+    <div class="resource-metric"><div><span>CPU utilization</span><b id="cpuValue">58%</b></div><div class="resource-track"><span id="cpuBar" style="width:58%"></span></div></div>
+    <div class="resource-metric"><div><span>Memory utilization</span><b id="memoryValue">64%</b></div><div class="resource-track memory-track"><span id="memoryBar" style="width:64%"></span></div></div>
+    <div class="resource-metric"><div><span>Estimated incoming workload</span><b id="usersValue">100 users</b></div></div>
+    <div class="resource-callout" id="recommendation">Recommended allocation: 2 application instances to handle medium demand.</div>
+  </section>
+</div>
+
+<div class="stats-grid resource-stats">
+  <div class="stat-card"><div class="stat-top">Recommended instances <span class="stat-icon blue">▣</span></div><div class="stat-value" id="instancesValue">2</div><div class="stat-note">Proposed application capacity</div></div>
+  <div class="stat-card"><div class="stat-top">Capacity utilization <span class="stat-icon purple">◉</span></div><div class="stat-value" id="capacityValue">72%</div><div class="stat-note">Illustrative target utilization</div></div>
+  <div class="stat-card"><div class="stat-top">Compute allocation <span class="stat-icon amber">⚙</span></div><div class="stat-value" id="computeValue">2 vCPU</div><div class="stat-note">Assumed 1 vCPU per instance</div></div>
+  <div class="stat-card"><div class="stat-top">Energy footprint index <span class="stat-icon green">♧</span></div><div class="stat-value" id="energyValue">40</div><div class="stat-note">Relative units, not measured kWh</div></div>
+</div>
+
+<div class="two-columns">
+  <section class="panel">
+    <div class="panel-heading"><div><h2>Scaling decision</h2><p>How the proposed capacity changes with demand</p></div></div>
+    <div class="scale-visual" id="instanceVisual" aria-live="polite"><div class="instance-box active">Instance 1</div><div class="instance-box active">Instance 2</div><div class="instance-box">Instance 3</div><div class="instance-box">Instance 4</div></div>
+    <div class="scale-legend"><span><i class="legend-dot on"></i> Allocated in simulation</span><span><i class="legend-dot"></i> Not required</span></div>
+    <p class="resource-footnote" id="scaleExplanation">At medium demand, the model recommends two instances. If demand falls, the recommendation scales down to avoid idle capacity.</p>
+  </section>
+  <section class="panel">
+    <div class="panel-heading"><div><h2>Efficiency opportunities</h2><p>Resource management principles</p></div></div>
+    <ul class="efficiency-list">
+      <li><b>Right-sizing</b><span>Choose instance capacity that matches the workload instead of over-provisioning.</span></li>
+      <li><b>Scale out and in</b><span>Add capacity during demand peaks and remove it when demand falls.</span></li>
+      <li><b>Monitor and review</b><span>Use CPU, memory, response time and traffic metrics to tune scaling thresholds.</span></li>
+      <li><b>Shared infrastructure</b><span>Cloud providers pool hardware, potentially reducing the need for each organization to own idle servers.</span></li>
+    </ul>
+  </section>
+</div>
+<div class="panel resource-disclaimer"><b>Academic demonstration:</b> The energy footprint index is a relative teaching indicator based on the simulated instance count. Actual energy consumption depends on provider infrastructure, workload, region and hardware efficiency. This page does not measure carbon emissions or electricity use.</div>
+<script>
+(() => {
+  const scenarios = {
+    low:    {users:10,   cpu:22, memory:30, instances:1, capacity:35, energy:20, label:'Low demand', explanation:'Low traffic can be served by one instance in this example. Scaling down avoids keeping unnecessary compute capacity running.'},
+    medium: {users:100,  cpu:58, memory:64, instances:2, capacity:72, energy:40, label:'Medium demand', explanation:'At medium demand, the model recommends two instances. If demand falls, the recommendation scales down to avoid idle capacity.'},
+    high:   {users:500,  cpu:76, memory:79, instances:3, capacity:78, energy:60, label:'High demand', explanation:'Higher demand increases CPU and memory pressure. The model adds instances to distribute work and preserve headroom.'},
+    peak:   {users:1000, cpu:84, memory:88, instances:4, capacity:82, energy:80, label:'Peak demand', explanation:'Peak demand uses the maximum four instances in this teaching model. A real service would also need configured limits and load testing.'}
+  };
+  const $ = id => document.getElementById(id);
+  function update(key) {
+    const s = scenarios[key];
+    $('demand').value = key;
+    $('demandBadge').textContent = s.label;
+    $('demandBadge').className = 'status ' + (key === 'low' ? 'running' : key === 'medium' ? 'medium' : 'high');
+    $('cpuValue').textContent = s.cpu + '%'; $('cpuBar').style.width = s.cpu + '%';
+    $('memoryValue').textContent = s.memory + '%'; $('memoryBar').style.width = s.memory + '%';
+    $('usersValue').textContent = s.users.toLocaleString() + ' users';
+    $('instancesValue').textContent = s.instances;
+    $('capacityValue').textContent = s.capacity + '%';
+    $('computeValue').textContent = s.instances + ' vCPU';
+    $('energyValue').textContent = s.energy;
+    $('recommendation').textContent = 'Recommended allocation: ' + s.instances + ' application instance' + (s.instances > 1 ? 's' : '') + ' for ' + key + ' demand.';
+    $('scaleExplanation').textContent = s.explanation;
+    $('instanceVisual').innerHTML = [1,2,3,4].map(n => '<div class="instance-box ' + (n <= s.instances ? 'active' : '') + '">Instance ' + n + '</div>').join('');
+  }
+  $('demand').addEventListener('change', e => update(e.target.value));
+  document.querySelectorAll('[data-demand]').forEach(btn => btn.addEventListener('click', () => update(btn.dataset.demand)));
+  update('medium');
+})();
+</script>
+{% endblock %}
